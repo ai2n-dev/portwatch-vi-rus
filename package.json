@@ -5,10 +5,20 @@
   "description": "Tracker of community efforts to run GTA VI on PC, plus the scout that updates it every 3 hours.",
   "scripts": {
     "scout": "node scripts/scout.mjs",
-    "scout:dry": "node scripts/scout.mjs --dry-run"
+    "scout:dry": "node scripts/scout.mjs --dry-run",
+    "build": "node scripts/build-workers.mjs",
+    "postinstall": "node scripts/build-workers.mjs",
+    "test": "node --test tests/worker.test.mjs",
+    "deploy": "npm run build && wrangler deploy",
+    "deploy:check": "npm run build && wrangler deploy --dry-run"
   },
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "@anthropic-ai/sdk": "latest"
+  },
+  "devDependencies": {
+    "wrangler": "4.170.0"
   }
 }

@@ -5,7 +5,7 @@
 
 import { esc, NEWS_ID_RE, articlePath, coverHtml, newsTime, byNewest } from '../../assets/js/news-shared.js';
 
-export const SITE_URL = 'https://portwatch-vi.xyz/';
+export const SITE_URL = 'https://portwatch.ai2n.dev/';
 const SITE_NAME = 'PortWatch VI';
 const SOCIAL_IMAGE = `${SITE_URL}assets/img/social-miami.jpg`;
 // IndexNow lets Bing, Yandex and others know a URL changed, without an account. The key is public by

@@ -1,0 +1,13 @@
+name = "portwatch-vi-rus"
+main = "worker.js"
+compatibility_date = "2026-11-29"
+keep_vars = true
+# Manage the existing custom domain in the Cloudflare dashboard.
+workers_dev = false
+
+[assets]
+directory = "./_site"
+binding = "ASSETS"
+run_worker_first = ["/api", "/api/*"]
+html_handling = "auto-trailing-slash"
+not_found_handling = "none"

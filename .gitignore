@@ -21,3 +21,7 @@ promo/
 # Scoring run hand-off between its two jobs (scripts/lab-aggregate.mjs --publish / --levels)
 lab-users.json
 .lab-levels-hour
+
+.wrangler/
+.dev.vars
+.dev.vars.*
