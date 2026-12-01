@@ -1,0 +1,65 @@
+name: Sync upstream safely
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: portwatch-upstream-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: github.repository == 'ai2n-dev/portwatch-vi-rus'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch and merge upstream
+        id: merge
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags https://github.com/4lwayz/portwatch-vi.git main
+          upstream=$(git rev-parse FETCH_HEAD)
+          if git merge-base --is-ancestor "$upstream" HEAD; then
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name 'portwatch-sync[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if ! git merge --no-commit --no-ff "$upstream"; then
+            git rev-parse -q --verify MERGE_HEAD >/dev/null || exit 1
+          fi
+          # Infrastructure and analytics belong to the fork, never the upstream.
+          git restore --source=HEAD --staged --worktree -- .github/workflows assets/js/config.js
+          if [ -n "$(git diff --name-only --diff-filter=U)" ]; then
+            git diff --name-only --diff-filter=U
+            git merge --abort
+            echo '::error::Upstream conflict; production main was not changed.'
+            exit 1
+          fi
+          echo "upstream=$upstream" >> "$GITHUB_OUTPUT"
+          echo 'changed=true' >> "$GITHUB_OUTPUT"
+      - name: Install and build
+        if: steps.merge.outputs.changed == 'true'
+        run: npm install --no-package-lock --no-audit --no-fund
+      - name: Verify API, assets and ad removal
+        if: steps.merge.outputs.changed == 'true'
+        run: npm test
+      - name: Validate Cloudflare bundle
+        if: steps.merge.outputs.changed == 'true'
+        run: npx wrangler deploy --dry-run
+      - name: Publish validated merge
+        if: steps.merge.outputs.changed == 'true'
+        env:
+          UPSTREAM_SHA: ${{ steps.merge.outputs.upstream }}
+        run: |
+          git commit -m "Sync upstream ${UPSTREAM_SHA:0:12} (validated)"
+          git push origin HEAD:main

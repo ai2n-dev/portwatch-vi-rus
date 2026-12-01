@@ -29,3 +29,11 @@ test('build publishes expected files and excludes operational sources', async ()
   assert.match(sitemap, /<loc>https:\/\/portwatch\.ai2n\.dev\//);
   assert.doesNotMatch(sitemap, /<loc>https:\/\/portwatch-vi\.xyz\//);
 });
+
+test('upstream affiliate ads are excluded from deployed home and module', async () => {
+  const html = await readFile('_site/index.html', 'utf8');
+  assert.doesNotMatch(html, /\bid=["']ig-(?:deal|banner)["']|footer\.sponsor|instant-gaming\.com|gamer-053645e/i);
+  const sponsor = await readFile('_site/assets/js/sponsor.js', 'utf8');
+  assert.match(sponsor, /^export function renderSponsor\(\) \{\}\s*$/);
+  await assert.rejects(access('_site/assets/img/instant-gaming-logo.svg'));
+});

@@ -1,6 +1,6 @@
 // Produce a clean, allowlisted static directory for Workers. No network calls during build.
 import { cp, mkdir, readFile, writeFile, rm, readdir } from 'node:fs/promises';
-import { dirname, join, resolve, relative } from 'node:path';
+import { dirname, join, resolve, relative, sep } from 'node:path';
 import { createHash } from 'node:crypto';
 import { buildSite, INDEXNOW_KEY } from './lib/site-build.mjs';
 
@@ -19,7 +19,7 @@ for (const [path, content] of Object.entries(files)) {
   // The original site's IndexNow and Google verification keys do not belong to this fork.
   if (path === INDEXNOW_KEY + '.txt') continue;
   const target = resolve(out, path);
-  if (!target.startsWith(out + '/'+ '') && !target.startsWith(out + '\\')) throw new Error('Invalid generated path: ' + path);
+  if (!target.startsWith(out + sep)) throw new Error('Invalid generated path: ' + path);
   await mkdir(dirname(target), { recursive: true });
   await writeFile(target, content);
 }
@@ -34,14 +34,33 @@ async function walk(dir) {
   }
   return files.sort();
 }
+// Keep upstream sources mergeable. Remove advertising from the actual deployment every time.
+const home = join(out, 'index.html');
+let html = await readFile(home, 'utf8');
+html = html
+  .replace(/<!--\s*Sponsored:[\s\S]*?-->/gi, '')
+  .replace(/<(aside|section)\b[^>]*\bid=["']ig-(?:deal|banner)["'][^>]*>[\s\S]*?<\/\1>/gi, '')
+  .replace(/<p\b[^>]*\bdata-i18n=["']footer\.sponsor["'][^>]*>[\s\S]*?<\/p>/gi, '');
+if (/\bid=["']ig-(?:deal|banner)["']|footer\.sponsor|instant-gaming\.com|gamer-053645e/i.test(html)) {
+  throw new Error('Upstream advertising markup changed; update the fork filter before publishing.');
+}
+await writeFile(home, html);
+// Disable the upstream dynamic import without modifying its callers. A harmless stub
+// also prevents errors if a future app.js still imports this module.
+await writeFile(join(out, 'assets/js/sponsor.js'), 'export function renderSponsor() {}\n');
+await rm(join(out, 'assets/img/instant-gaming-logo.svg'), { force: true });
+
 const assetFiles = (await walk(join(out, 'assets'))).filter(p => /\.(css|js)$/.test(p));
 const hash = createHash('sha256');
 for (const path of assetFiles) hash.update(relative(out, path)).update(await readFile(path));
 const version = hash.digest('hex').slice(0, 12);
 for (const path of await walk(out)) {
   if (path.endsWith('.html')) {
-    const html = await readFile(path, 'utf8');
+    const html = (await readFile(path, 'utf8')).replaceAll('https://portwatch-vi.xyz/', 'https://portwatch.ai2n.dev/');
     await writeFile(path, html.replace(/(assets\/(?:css|js)\/[A-Za-z0-9_-]+\.(?:css|js))(["'])/g, '$1?v=' + version + '$2'));
+  } else if (path.endsWith('.xml')) {
+    const xml = await readFile(path, 'utf8');
+    await writeFile(path, xml.replaceAll('https://portwatch-vi.xyz/', 'https://portwatch.ai2n.dev/'));
   } else if (assetFiles.includes(path) && path.endsWith('.js')) {
     const js = await readFile(path, 'utf8');
     await writeFile(path, js.replace(/(from ['"]\.\/[A-Za-z0-9_-]+\.js)(['"])/g, '$1?v=' + version + '$2'));
