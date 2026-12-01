@@ -3,6 +3,9 @@ on:
   schedule:
     - cron: '23 * * * *'
   workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: ['localization/ru.json', 'scripts/translate-ru.py']
 permissions:
   contents: write
 concurrency:
@@ -47,19 +50,24 @@ jobs:
           fi
           echo "upstream=$upstream" >> "$GITHUB_OUTPUT"
           echo 'changed=true' >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Translate new public text
+        run: |
+          python -m pip install argostranslate==1.9.6
+          python scripts/translate-ru.py
+          git add localization/cache.json
       - name: Install and build
-        if: steps.merge.outputs.changed == 'true'
         run: npm install --no-package-lock --no-audit --no-fund
       - name: Verify API, assets and ad removal
-        if: steps.merge.outputs.changed == 'true'
         run: npm test
       - name: Validate Cloudflare bundle
-        if: steps.merge.outputs.changed == 'true'
         run: npx wrangler deploy --dry-run
       - name: Publish validated merge
-        if: steps.merge.outputs.changed == 'true'
         env:
           UPSTREAM_SHA: ${{ steps.merge.outputs.upstream }}
         run: |
-          git commit -m "Sync upstream ${UPSTREAM_SHA:0:12} (validated)"
+          if git diff --cached --quiet && ! git rev-parse -q --verify MERGE_HEAD >/dev/null; then exit 0; fi
+          git commit -m "Sync upstream ${UPSTREAM_SHA:0:12} and Russian translations (validated)"
           git push origin HEAD:main

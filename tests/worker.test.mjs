@@ -37,3 +37,12 @@ test('upstream affiliate ads are excluded from deployed home and module', async 
   assert.match(sponsor, /^export function renderSponsor\(\) \{\}\s*$/);
   await assert.rejects(access('_site/assets/img/instant-gaming-logo.svg'));
 });
+
+test('Russian fork navigation and branding are preserved', async () => {
+  const html = await readFile('_site/index.html','utf8');
+  assert.match(html, /<html lang="ru">/);
+  assert.match(html, /https:\/\/github\.com\/ai2n-dev\/portwatch-vi-rus/);
+  assert.doesNotMatch(html, /class="(?:follow-x|join-fx)"|fluxer\.gg\/OnlxqoHf|github\.com\/4lwayz\/portwatch-vi|portwatch-vi\.xyz/);
+  const ru = JSON.parse(await readFile('_site/assets/i18n/ru.json','utf8'));
+  assert.equal(ru['hero.starGh'],'Поддержать на GitHub');
+});
