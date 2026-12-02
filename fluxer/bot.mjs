@@ -60,8 +60,8 @@ const FOURK = [
   '   • AMD: AMD Software → Gaming → Display → **Virtual Super Resolution** on.',
   '   • Intel Arc on Windows: no such setting as far as we know, so you need a 4K screen.',
   '   • Linux (any card): run the game in gamescope: `gamescope -w 3840 -h 2160 -W 2560 -H 1440 -f -- (command)` on a 1440p screen, or `-W 1920 -H 1080` on a 1080p one (`%command%` in Steam\'s launch options). Screenshot with gamescope\'s **Super+S**: the PNG in /tmp/gamescope_*.png stays 4K.',
-  '2. **Set the game to 3840×2160** with DLSS or FSR on Quality (XeSS on Ultra Quality). If it only offers your screen size, set Windows to 3840×2160 first (Settings → System → Display) and restart the game.',
-  '3. **Screenshot in the world with your fps overlay**: Steam F12, NVIDIA Alt+F1, AMD Ctrl+Shift+I or Xbox Game Bar Win+Alt+PrtScn. Check the file is 3840×2160.',
+  '2. **Set Windows itself to 3840×2160** (Settings → System → Display → Display resolution; it\'s listed once step 1 is on), then start the build with DLSS or FSR on Quality (XeSS on Ultra Quality). Most builds draw at the desktop\'s size, so DSR or VSR alone doesn\'t make them 4K. Set Windows back afterwards.',
+  '3. **Screenshot in the world with your fps overlay**: **Win+PrtScn** (Pictures → Screenshots) or Xbox Game Bar Win+Alt+PrtScn. The NVIDIA overlay often doesn\'t count these builds as games, and Steam F12 saves the window\'s size. Check the file is 3840×2160.',
   '4. **Post it in #evidence** (I react ✅ to 4K), then Copy message link → paste it in your report.',
   'Test the whole run like this, not just the screenshot: the Lab measures your fps at a 4K output.',
 ].join('\n');
@@ -371,7 +371,7 @@ async function onMemberAdd(m) {
     `1. Log in with Fluxer at ${SITE}/lab/ and add your PC's specs. That gives you the **Tester** role.`,
     '2. Pick a build in #now-testing, play it, and send a report from the Lab page.',
     `3. ${RULE}`,
-    'Reports earn points; levels unlock images, private channels and more, but only if your reports hold up against everyone else\'s on similar PCs. Type `!help` in the server for commands.',
+    'Reports earn points, a 4K screenshot or a frame-time log earns more, and levels unlock images, private channels and more. Report what your own PC did: matching other testers\' numbers earns nothing. Type `!help` in the server for commands.',
   ].join('\n'));
 }
 
@@ -488,7 +488,7 @@ function boardEmbed(lb, { title = BOARD_TITLE, footer = 'Your points: !me in #bo
     author: { name: 'PortWatch Lab', url: `${SITE}/lab/`, icon_url: `${SITE}/assets/img/lab-icon.png` },
     title,
     url: `${SITE}/lab/`,
-    description: 'Points for every report, more with a 4K screenshot or a frame-time log, and more again when your numbers hold up against everyone else\'s. Builds that still need testers pay bonus points.',
+    description: 'Points for every report, more with a 4K screenshot or a frame-time log. Builds that still need testers pay the most.',
     fields: [
       ...(testers.length ? podium : [{ name: 'No one yet', value: 'Test a build and take first place.' }]),
       ...ranks,
